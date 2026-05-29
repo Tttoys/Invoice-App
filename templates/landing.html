@@ -1,14 +1,121 @@
 {% extends "base.html" %}
 
-{% block title %}Hello, world!{% endblock %}
+{% block title %}ERP Dashboard{% endblock %}
 
 {% block content %}
-<div class="card">
-  <div class="card-header" style="background-color: var(--zen-primary-soft); color: white;">
-    Welcome
-  </div>
-  <div class="card-body">
-    Hello, world!
-  </div>
+<div class="container-fluid mt-2 mb-5">
+    <!-- Dashboard Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom">
+        <div>
+            <h2 class="fw-bold" style="color: var(--zen-primary);">ERP Dashboard</h2>
+            <p class="text-muted mb-0">Overview of your business metrics and quick tasks.</p>
+        </div>
+    </div>
+
+    <!-- Summary Metrics Cards -->
+    <div class="row g-4 mb-5">
+        <!-- Customers Card -->
+        <div class="col-12 col-md-4">
+            <div class="card h-100 shadow-sm border-0" style="border-left: 4px solid var(--zen-primary-soft) !important; background-color: var(--zen-surface);">
+                <div class="card-body py-4">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-uppercase fw-semibold text-muted mb-2">Customers</h6>
+                            <h2 class="display-5 fw-bold mb-0" style="color: var(--zen-primary);">{{ customer_count }}</h2>
+                        </div>
+                        <div class="p-3 bg-white rounded-circle shadow-sm" style="color: var(--zen-primary-soft);">
+                            <i class="fa-solid fa-users fa-2x"></i>
+                        </div>
+                    </div>
+                    <a href="{% url 'customers:list' %}" class="btn btn-link text-decoration-none p-0 mt-3 fw-semibold text-success" title="View all customers">
+                        View List <i class="fa-solid fa-arrow-right btn-sm"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Products Card -->
+        <div class="col-12 col-md-4">
+            <div class="card h-100 shadow-sm border-0" style="border-left: 4px solid var(--zen-primary-soft) !important; background-color: var(--zen-surface);">
+                <div class="card-body py-4">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-uppercase fw-semibold text-muted mb-2">Products</h6>
+                            <h2 class="display-5 fw-bold mb-0" style="color: var(--zen-primary);">{{ product_count }}</h2>
+                        </div>
+                        <div class="p-3 bg-white rounded-circle shadow-sm" style="color: var(--zen-primary-soft);">
+                            <i class="fa-solid fa-box fa-2x"></i>
+                        </div>
+                    </div>
+                    <a href="{% url 'products_list' %}" class="btn btn-link text-decoration-none p-0 mt-3 fw-semibold text-success" title="View all products">
+                        View List <i class="fa-solid fa-arrow-right btn-sm"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Invoices Card -->
+        <div class="col-12 col-md-4">
+            <div class="card h-100 shadow-sm border-0" style="border-left: 4px solid var(--zen-primary-soft) !important; background-color: var(--zen-surface);">
+                <div class="card-body py-4">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-uppercase fw-semibold text-muted mb-2">Invoices</h6>
+                            <h2 class="display-5 fw-bold mb-0" style="color: var(--zen-primary);">{{ invoice_count }}</h2>
+                        </div>
+                        <div class="p-3 bg-white rounded-circle shadow-sm" style="color: var(--zen-primary-soft);">
+                            <i class="fa-solid fa-file-invoice-dollar fa-2x"></i>
+                        </div>
+                    </div>
+                    <a href="{% url 'invoices_list' %}" class="btn btn-link text-decoration-none p-0 mt-3 fw-semibold text-success" title="View all invoices">
+                        View List <i class="fa-solid fa-arrow-right btn-sm"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions Panel -->
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white py-3" style="border-bottom: 2px solid var(--zen-border);">
+            <h5 class="mb-0 fw-bold" style="color: var(--zen-primary);">Quick Actions</h5>
+        </div>
+        <div class="card-body py-4">
+            <div class="row g-3">
+                <!-- Add Customer -->
+                <div class="col-12 col-md-4">
+                    <a href="{% url 'customers:create' %}" class="btn w-100 py-3 text-start d-flex align-items-center justify-content-between" style="border: 1.5px solid var(--zen-border); background-color: white; color: var(--zen-primary); transition: all 0.2s;" onmouseover="this.style.backgroundColor='var(--zen-surface)';" onmouseout="this.style.backgroundColor='white';" title="Add a new customer">
+                        <div>
+                            <i class="fa-solid fa-user-plus me-2 text-success"></i>
+                            <span class="fw-semibold">New Customer</span>
+                        </div>
+                        <i class="fa-solid fa-chevron-right text-muted"></i>
+                    </a>
+                </div>
+
+                <!-- Add Product -->
+                <div class="col-12 col-md-4">
+                    <a href="{% url 'products_create' %}" class="btn w-100 py-3 text-start d-flex align-items-center justify-content-between" style="border: 1.5px solid var(--zen-border); background-color: white; color: var(--zen-primary); transition: all 0.2s;" onmouseover="this.style.backgroundColor='var(--zen-surface)';" onmouseout="this.style.backgroundColor='white';" title="Add a new product">
+                        <div>
+                            <i class="fa-solid fa-box-open me-2 text-success"></i>
+                            <span class="fw-semibold">New Product</span>
+                        </div>
+                        <i class="fa-solid fa-chevron-right text-muted"></i>
+                    </a>
+                </div>
+
+                <!-- Add Invoice -->
+                <div class="col-12 col-md-4">
+                    <a href="{% url 'invoices_create' %}" class="btn w-100 py-3 text-start d-flex align-items-center justify-content-between" style="border: 1.5px solid var(--zen-border); background-color: white; color: var(--zen-primary); transition: all 0.2s;" onmouseover="this.style.backgroundColor='var(--zen-surface)';" onmouseout="this.style.backgroundColor='white';" title="Create a new invoice">
+                        <div>
+                            <i class="fa-solid fa-file-circle-plus me-2 text-success"></i>
+                            <span class="fw-semibold">New Invoice</span>
+                        </div>
+                        <i class="fa-solid fa-chevron-right text-muted"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
 </div>
 {% endblock %}
