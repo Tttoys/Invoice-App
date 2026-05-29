@@ -1,0 +1,448 @@
+{% extends "base.html" %}
+
+{% block title %}{% if obj %}Edit Invoice{% else %}New Invoice{% endif %}{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+  <div class="card shadow-sm">
+    <div class="card-header d-flex justify-content-between align-items-center" style="background-color: var(--zen-primary-soft); color: white;">
+      <h5 class="mb-0">{% if obj %}Edit Invoice: {{ obj.invoice_no }}{% else %}New Invoice{% endif %}</h5>
+      <h5 class="mb-0 text-end">Grand Total: $<span id="grand_total_display">{% if obj %}{{ obj.total_amount }}{% else %}0.00{% endif %}</span></h5>
+    </div>
+    <div class="card-body">
+      <form method="post" id="invoice-form" novalidate>
+        {% csrf_token %}
+        
+        <!-- Invoice Header Row -->
+        <div class="row g-3 mb-4">
+          <!-- Invoice No -->
+          <div class="col-12 col-md-6">
+            <label for="{{ form.invoice_no.id_for_label }}" class="form-label">Invoice No <span class="text-danger">*</span></label>
+            {{ form.invoice_no }}
+            {% if form.invoice_no.errors %}
+              <div class="invalid-feedback d-block">
+                {{ form.invoice_no.errors|striptags }}
+              </div>
+            {% endif %}
+          </div>
+
+          <!-- Customer LOV Picker -->
+          <div class="col-12 col-md-6">
+            <label for="id_customer_display" class="form-label">Customer <span class="text-danger">*</span></label>
+            <div class="input-group">
+              {{ form.customer }}
+              <input type="text" id="id_customer_display" class="form-control" readonly value="{% if form.instance.customer %}{{ form.instance.customer.code }} - {{ form.instance.customer.name }}{% endif %}" placeholder="Select a Customer...">
+              <button type="button" class="btn btn-outline-secondary" id="btn_customer_lov" title="Select Customer">...</button>
+            </div>
+            {% if form.customer.errors %}
+              <div class="invalid-feedback d-block">
+                {{ form.customer.errors|striptags }}
+              </div>
+            {% endif %}
+          </div>
+        </div>
+
+        <hr>
+
+        <!-- Line Items Section -->
+        <h5 class="mb-3">Line Items</h5>
+        {{ formset.management_form }}
+        
+        <div class="table-responsive lineitem-viewport border rounded mb-3">
+          <table class="table table-hover table-striped mb-0 align-middle">
+            <thead>
+              <tr>
+                <th scope="col" style="padding-left: 1.5rem; width: 40%;">Product <span class="text-danger">*</span></th>
+                <th scope="col" class="text-end" style="width: 15%;">Quantity</th>
+                <th scope="col" class="text-end" style="width: 20%;">Unit Price</th>
+                <th scope="col" class="text-end" style="width: 20%;">Line Total</th>
+                <th scope="col" class="text-center" style="padding-right: 1.5rem; width: 5%;">Action</th>
+              </tr>
+            </thead>
+            <tbody id="lineitem-rows">
+              {% for item_form in formset %}
+              <tr>
+                <td style="padding-left: 1.5rem;">
+                  {{ item_form.id }}
+                  {{ item_form.product }}
+                  <div class="input-group">
+                    <input type="text" class="form-control product-code-field" readonly value="{% if item_form.instance.product %}{{ item_form.instance.product.code }} - {{ item_form.instance.product.name }}{% endif %}" placeholder="Select a Product...">
+                    <button type="button" class="btn btn-outline-secondary btn-product-lov" title="Select Product">...</button>
+                  </div>
+                  {% if item_form.product.errors %}
+                    <div class="invalid-feedback d-block">
+                      {{ item_form.product.errors|striptags }}
+                    </div>
+                  {% endif %}
+                </td>
+                <td>
+                  {{ item_form.quantity }}
+                  {% if item_form.quantity.errors %}
+                    <div class="invalid-feedback d-block">
+                      {{ item_form.quantity.errors|striptags }}
+                    </div>
+                  {% endif %}
+                </td>
+                <td>
+                  {{ item_form.unit_price }}
+                  {% if item_form.unit_price.errors %}
+                    <div class="invalid-feedback d-block">
+                      {{ item_form.unit_price.errors|striptags }}
+                    </div>
+                  {% endif %}
+                </td>
+                <td>
+                  {{ item_form.line_total }}
+                </td>
+                <td class="text-center" style="padding-right: 1.5rem;">
+                  {% if formset.can_delete %}
+                    <span class="d-none">{{ item_form.DELETE }}</span>
+                  {% endif %}
+                  <button type="button" class="btn btn-sm btn-outline-danger btn-delete-row" title="Delete row">
+                    <i class="fa-solid fa-trash"></i>
+                  </button>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        <button type="button" class="btn btn-outline-primary btn-sm mb-4" id="btn-add-line" title="Add row">
+          <i class="fa-solid fa-plus"></i> Add row
+        </button>
+
+        <!-- Hidden input for total amount -->
+        <input type="hidden" name="total_amount" id="id_total_amount" value="{% if obj %}{{ obj.total_amount }}{% else %}0.00{% endif %}">
+
+        <!-- Action Row -->
+        <div class="mt-4 pt-3 border-top">
+          <button type="submit" class="btn btn-primary" title="Save">
+            <i class="fa-solid fa-floppy-disk"></i> Save
+          </button>
+          {% if obj %}
+            <button type="button" class="btn btn-danger" title="Delete"
+                    data-action="delete"
+                    data-display="{{ obj.invoice_no }}"
+                    data-url="{% url 'invoices_delete' obj.id %}">
+              <i class="fa-solid fa-trash"></i> Delete
+            </button>
+          {% endif %}
+          <a href="{% url 'invoices_list' %}" class="btn btn-secondary" data-action="close" title="Close">
+            <i class="fa-solid fa-xmark"></i> Close
+          </a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Empty Row Template for Cloning -->
+<template id="empty-row-template">
+  <tr>
+    <td style="padding-left: 1.5rem;">
+      <input type="hidden" name="items-__prefix__-product" id="id_items-__prefix__-product">
+      <div class="input-group">
+        <input type="text" class="form-control product-code-field" readonly placeholder="Select a Product...">
+        <button type="button" class="btn btn-outline-secondary btn-product-lov" title="Select Product">...</button>
+      </div>
+    </td>
+    <td>
+      <input type="number" name="items-__prefix__-quantity" value="1" class="form-control text-end quantity-field" min="1" id="id_items-__prefix__-quantity">
+    </td>
+    <td>
+      <input type="number" name="items-__prefix__-unit_price" value="0.00" class="form-control text-end price-field" step="0.01" id="id_items-__prefix__-unit_price">
+    </td>
+    <td>
+      <input type="number" name="items-__prefix__-line_total" value="0.00" class="form-control text-end total-field" readonly step="0.01" id="id_items-__prefix__-line_total">
+    </td>
+    <td class="text-center" style="padding-right: 1.5rem;">
+      <span class="d-none"><input type="checkbox" name="items-__prefix__-DELETE" id="id_items-__prefix__-DELETE"></span>
+      <button type="button" class="btn btn-sm btn-outline-danger btn-delete-row" title="Delete row">
+        <i class="fa-solid fa-trash"></i>
+      </button>
+    </td>
+  </tr>
+</template>
+
+<!-- Customer LOV Modal -->
+<div class="modal fade" id="customerLovModal" tabindex="-1" aria-labelledby="customerLovModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header" style="background-color: var(--zen-primary); color: white;">
+        <h5 class="modal-title" id="customerLovModalLabel">Select Customer</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <input type="text" id="customer-search" class="form-control mb-3" placeholder="Search Customer by Code or Name...">
+        <div class="table-responsive" style="max-height: 400px; overflow-y: auto;">
+          <table class="table table-hover align-middle">
+            <thead class="table-light sticky-top">
+              <tr>
+                <th>Code</th>
+                <th>Name</th>
+                <th>City</th>
+                <th class="text-center">Action</th>
+              </tr>
+            </thead>
+            <tbody id="customer-lov-tbody">
+              {% for customer in customers %}
+              <tr class="lov-customer-row">
+                <td class="lov-code fw-semibold">{{ customer.code }}</td>
+                <td class="lov-name">{{ customer.name }}</td>
+                <td>{{ customer.city|default:"-" }}</td>
+                <td class="text-center">
+                  <button type="button" class="btn btn-sm btn-success btn-pick-customer"
+                          data-id="{{ customer.id }}"
+                          data-display="{{ customer.code }} - {{ customer.name }}">
+                    Select
+                  </button>
+                </td>
+              </tr>
+              {% empty %}
+              <tr>
+                <td colspan="4" class="text-center text-muted">No customers found in database.</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Product LOV Modal -->
+<div class="modal fade" id="productLovModal" tabindex="-1" aria-labelledby="productLovModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header" style="background-color: var(--zen-primary); color: white;">
+        <h5 class="modal-title" id="productLovModalLabel">Select Product</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <input type="text" id="product-search" class="form-control mb-3" placeholder="Search Product by Code or Name...">
+        <div class="table-responsive" style="max-height: 400px; overflow-y: auto;">
+          <table class="table table-hover align-middle">
+            <thead class="table-light sticky-top">
+              <tr>
+                <th>Code</th>
+                <th>Name</th>
+                <th class="text-end">Price</th>
+                <th class="text-center">Action</th>
+              </tr>
+            </thead>
+            <tbody id="product-lov-tbody">
+              {% for product in products %}
+              <tr class="lov-product-row">
+                <td class="lov-code fw-semibold">{{ product.code }}</td>
+                <td class="lov-name">{{ product.name }}</td>
+                <td class="text-end">${{ product.price }}</td>
+                <td class="text-center">
+                  <button type="button" class="btn btn-sm btn-success btn-pick-product"
+                          data-id="{{ product.id }}"
+                          data-display="{{ product.code }} - {{ product.name }}"
+                          data-price="{{ product.price }}">
+                    Select
+                  </button>
+                </td>
+              </tr>
+              {% empty %}
+              <tr>
+                <td colspan="4" class="text-center text-muted">No products found in database.</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Client-side script for dynamic Formset, Modal selection, and Grand Totals calculation -->
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    let formIdx = parseInt(document.getElementById('id_items-TOTAL_FORMS').value);
+    let activeRowElement = null;
+
+    // Customer Modal LOV triggers
+    let customerLovModal = null;
+    const btnCustomerLov = document.getElementById('btn_customer_lov');
+    if (btnCustomerLov) {
+      btnCustomerLov.addEventListener('click', function () {
+        if (!customerLovModal) {
+          customerLovModal = new bootstrap.Modal(document.getElementById('customerLovModal'));
+        }
+        customerLovModal.show();
+      });
+    }
+
+    // Customer Selection pick
+    document.querySelectorAll('.btn-pick-customer').forEach(button => {
+      button.addEventListener('click', function () {
+        const id = this.getAttribute('data-id');
+        const display = this.getAttribute('data-display');
+        
+        document.getElementById('id_customer').value = id;
+        document.getElementById('id_customer_display').value = display;
+        
+        if (customerLovModal) {
+          customerLovModal.hide();
+        } else {
+          bootstrap.Modal.getInstance(document.getElementById('customerLovModal')).hide();
+        }
+        
+        // Notify form is dirty
+        window.clearDirty = false;
+      });
+    });
+
+    // Product Modal LOV open handlers
+    let productLovModal = null;
+    document.addEventListener('click', function (e) {
+      const btn = e.target.closest('.btn-product-lov');
+      if (btn) {
+        e.preventDefault();
+        activeRowElement = btn.closest('tr');
+        if (!productLovModal) {
+          productLovModal = new bootstrap.Modal(document.getElementById('productLovModal'));
+        }
+        productLovModal.show();
+      }
+    });
+
+    // Product Selection pick
+    document.querySelectorAll('.btn-pick-product').forEach(button => {
+      button.addEventListener('click', function () {
+        if (activeRowElement) {
+          const id = this.getAttribute('data-id');
+          const display = this.getAttribute('data-display');
+          const price = this.getAttribute('data-price');
+          
+          activeRowElement.querySelector('input[name$="-product"]').value = id;
+          activeRowElement.querySelector('.product-code-field').value = display;
+          activeRowElement.querySelector('input[name$="-unit_price"]').value = price;
+          
+          calculateRowTotal(activeRowElement);
+          
+          if (productLovModal) {
+            productLovModal.hide();
+          } else {
+            bootstrap.Modal.getInstance(document.getElementById('productLovModal')).hide();
+          }
+          
+          window.clearDirty = false;
+        }
+      });
+    });
+
+    // Add formset line item row
+    const btnAddLine = document.getElementById('btn-add-line');
+    if (btnAddLine) {
+      btnAddLine.addEventListener('click', function () {
+        const emptyRowTemplate = document.getElementById('empty-row-template').innerHTML;
+        const newRowHtml = emptyRowTemplate.replace(/__prefix__/g, formIdx);
+        
+        document.getElementById('lineitem-rows').insertAdjacentHTML('beforeend', newRowHtml);
+        
+        formIdx++;
+        document.getElementById('id_items-TOTAL_FORMS').value = formIdx;
+        window.clearDirty = false;
+      });
+    }
+
+    // Delete formset line item row
+    document.addEventListener('click', function (e) {
+      const btn = e.target.closest('.btn-delete-row');
+      if (btn) {
+        e.preventDefault();
+        const row = btn.closest('tr');
+        const deleteCheckbox = row.querySelector('input[name$="-DELETE"]');
+        
+        if (deleteCheckbox) {
+          deleteCheckbox.checked = true;
+          row.style.display = 'none';
+        } else {
+          row.remove();
+        }
+        calculateGrandTotal();
+        window.clearDirty = false;
+      }
+    });
+
+    // Handle user modifying quantity or unit price
+    document.addEventListener('input', function (e) {
+      if (e.target.matches('input[name$="-quantity"], input[name$="-unit_price"]')) {
+        const row = e.target.closest('tr');
+        calculateRowTotal(row);
+      }
+    });
+
+    // Line total dynamic calculation
+    function calculateRowTotal(row) {
+      const qtyInput = row.querySelector('input[name$="-quantity"]');
+      const priceInput = row.querySelector('input[name$="-unit_price"]');
+      const totalInput = row.querySelector('input[name$="-line_total"]');
+      
+      const qty = parseFloat(qtyInput.value) || 0;
+      const price = parseFloat(priceInput.value) || 0;
+      const total = qty * price;
+      
+      totalInput.value = total.toFixed(2);
+      calculateGrandTotal();
+    }
+
+    // Grand total dynamic calculation
+    function calculateGrandTotal() {
+      let grandTotal = 0;
+      document.querySelectorAll('#lineitem-rows tr').forEach(row => {
+        // Skip hidden (deleted) rows
+        if (row.style.display !== 'none') {
+          const lineTotalInput = row.querySelector('input[name$="-line_total"]');
+          if (lineTotalInput) {
+            grandTotal += parseFloat(lineTotalInput.value) || 0;
+          }
+        }
+      });
+      
+      document.getElementById('id_total_amount').value = grandTotal.toFixed(2);
+      document.getElementById('grand_total_display').innerText = grandTotal.toFixed(2);
+    }
+
+    // Dynamic search filtering for Customer LOV
+    const customerSearch = document.getElementById('customer-search');
+    if (customerSearch) {
+      customerSearch.addEventListener('keyup', function () {
+        const term = this.value.toLowerCase();
+        document.querySelectorAll('.lov-customer-row').forEach(row => {
+          const code = row.querySelector('.lov-code').innerText.toLowerCase();
+          const name = row.querySelector('.lov-name').innerText.toLowerCase();
+          if (code.includes(term) || name.includes(term)) {
+            row.style.display = '';
+          } else {
+            row.style.display = 'none';
+          }
+        });
+      });
+    }
+
+    // Dynamic search filtering for Product LOV
+    const productSearch = document.getElementById('product-search');
+    if (productSearch) {
+      productSearch.addEventListener('keyup', function () {
+        const term = this.value.toLowerCase();
+        document.querySelectorAll('.lov-product-row').forEach(row => {
+          const code = row.querySelector('.lov-code').innerText.toLowerCase();
+          const name = row.querySelector('.lov-name').innerText.toLowerCase();
+          if (code.includes(term) || name.includes(term)) {
+            row.style.display = '';
+          } else {
+            row.style.display = 'none';
+          }
+        });
+      });
+    }
+  });
+</script>
+{% endblock %}

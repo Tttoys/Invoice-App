@@ -5,12 +5,12 @@ from django.views.decorators.http import require_POST
 from .models import Customer
 from .forms import CustomerForm
 
-def list_placeholder(request):
+def customer_list(request):
     """
-    Renders a placeholder page for the customer list view.
-    The real list view will be implemented in a future sprint.
+    Renders the list of customers.
     """
-    return render(request, 'customers/list_placeholder.html')
+    customers = Customer.objects.all()
+    return render(request, 'customers/list.html', {'customers': customers})
 
 def customer_create(request):
     """

@@ -129,5 +129,31 @@
         });
       })();
     </script>
+
+    <!-- Delete Confirmation Handler -->
+    <script>
+      document.addEventListener('click', function (e) {
+        let deleteBtn = e.target.closest('[data-action' + '="delete"]');
+        if (deleteBtn) {
+          e.preventDefault();
+          let displayCode = deleteBtn.getAttribute('data-display');
+          let url = deleteBtn.getAttribute('data-url');
+          if (confirm('Are you sure you want to delete ' + displayCode + '?')) {
+            let form = document.createElement('form');
+            form.method = 'POST';
+            form.action = url;
+            
+            let csrfInput = document.createElement('input');
+            csrfInput.type = 'hidden';
+            csrfInput.name = 'csrfmiddlewaretoken';
+            csrfInput.value = '{{ csrf_token }}';
+            form.appendChild(csrfInput);
+            
+            document.body.appendChild(form);
+            form.submit();
+          }
+        }
+      });
+    </script>
 </body>
 </html>

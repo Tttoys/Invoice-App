@@ -89,10 +89,25 @@ class CustomerAppTests(TestCase):
         response = self.client.get(reverse('customers:create'))
         self.assertContains(response, '<span class="text-danger">*</span>', count=2)
         content = response.content.decode('utf-8')
-        # This regex is more robust. It allows for other attributes on the label tag (like class="form-label")
-        # and handles potential whitespace between the label text and the asterisk span.
-        self.assertRegex(content, r'<label for="id_code"[^>]*>Code\s*<span class="text-danger">\*</span></label>')
-        self.assertRegex(content, r'<label for="id_name"[^>]*>Name\s*<span class="text-danger">\*</span></label>')
+
+        # A less brittle check that finds the label and ensures the asterisk is inside it,
+        # without being strict about other attributes on the label tag.
+        
+        # Check for asterisk in the 'code' label
+        code_label_start = content.find('<label for="id_code"')
+        self.assertNotEqual(code_label_start, -1, "Label for 'code' not found")
+        code_label_end = content.find('</label>', code_label_start)
+        self.assertNotEqual(code_label_end, -1, "Closing </label> for 'code' not found")
+        code_label_html = content[code_label_start:code_label_end]
+        self.assertIn('<span class="text-danger">*</span>', code_label_html, "Required asterisk missing from 'code' label")
+
+        # Check for asterisk in the 'name' label
+        name_label_start = content.find('<label for="id_name"')
+        self.assertNotEqual(name_label_start, -1, "Label for 'name' not found")
+        name_label_end = content.find('</label>', name_label_start)
+        self.assertNotEqual(name_label_end, -1, "Closing </label> for 'name' not found")
+        name_label_html = content[name_label_start:name_label_end]
+        self.assertIn('<span class="text-danger">*</span>', name_label_html, "Required asterisk missing from 'name' label")
 
     def test_customer_create_valid_redirects_to_edit(self):
         """POST /customers/new/ with valid data returns 302 to '/customers/\\d+/edit/'."""
@@ -193,18 +208,7 @@ class CustomerAppTests(TestCase):
                 response = self.client.get(url)
                 self.assertEqual(response.status_code, 200)
 
-    def test_placeholder_form_has_only_close(self):
-        """GET /products/new/ response has one 'Close' button and no 'Save' button."""
-        urls = [
-            reverse('products_create'),
-            reverse('invoices_create'),
-        ]
-        for url in urls:
-            with self.subTest(url=url):
-                response = self.client.get(url)
-                self.assertContains(response, 'title="Close"')
-                self.assertNotContains(response, 'title="Save"')
-                self.assertNotContains(response, 'data-action="delete"')
+
 
     def test_no_thai_rendered_pages(self):
         """GET responses for all new pages do not contain characters in Unicode range U+0E00-U+0E7F."""
@@ -238,6 +242,10 @@ class CustomerAppTests(TestCase):
             'templates/customers/list_placeholder.html', 'templates/customers/form.html',
             'templates/placeholders/products_list.html', 'templates/placeholders/products_form.html',
             'templates/placeholders/invoices_list.html', 'templates/placeholders/invoices_form.html',
+            'templates/customers/list.html', 'templates/products/list.html', 'templates/invoices/list.html',
+            'products/models.py', 'products/views.py', 'products/urls.py', 'products/tests.py', 'products/forms.py',
+            'invoices/models.py', 'invoices/views.py', 'invoices/urls.py', 'invoices/tests.py', 'invoices/forms.py',
+            'templates/products/form.html', 'templates/invoices/form.html',
         ]
 
         for file_path_rel in files_to_check:

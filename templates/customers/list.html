@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block title %}Customers{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <div class="card shadow-sm">
+        <div class="card-header d-flex justify-content-between align-items-center" style="background-color: var(--zen-primary-soft); color: white;">
+            <h5 class="mb-0">Customers</h5>
+            <div>
+                <a href="{% url 'customers:create' %}" class="btn btn-light btn-sm text-dark me-2" title="Create new customer" style="background-color: white; border: 1px solid var(--zen-border);">
+                    <i class="fa-solid fa-plus text-success"></i> New
+                </a>
+                <a href="/" class="btn btn-outline-light btn-sm" title="Close">
+                    <i class="fa-solid fa-xmark"></i> Close
+                </a>
+            </div>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive list-viewport">
+                <table class="table table-hover table-striped mb-0 align-middle">
+                    <thead>
+                        <tr>
+                            <th scope="col" style="padding-left: 1.5rem;">Code</th>
+                            <th scope="col">Name</th>
+                            <th scope="col">Email</th>
+                            <th scope="col">Phone</th>
+                            <th scope="col">City</th>
+                            <th scope="col">Country</th>
+                            <th scope="col" class="text-center" style="padding-right: 1.5rem; width: 180px;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for customer in customers %}
+                        <tr>
+                            <td style="padding-left: 1.5rem;">
+                                <a href="{% url 'customers:edit' customer.id %}" class="fw-semibold text-decoration-none" style="color: var(--zen-primary-soft);" title="Edit customer details">
+                                    {{ customer.code }}
+                                </a>
+                            </td>
+                            <td>{{ customer.name }}</td>
+                            <td>{{ customer.email|default:"-" }}</td>
+                            <td>{{ customer.phone|default:"-" }}</td>
+                            <td>{{ customer.city|default:"-" }}</td>
+                            <td>{{ customer.country|default:"-" }}</td>
+                            <td class="text-center" style="padding-right: 1.5rem;">
+                                <div class="d-flex justify-content-center gap-2">
+                                    <a href="{% url 'customers:edit' customer.id %}" class="btn btn-sm btn-outline-success" title="Edit">
+                                        <i class="fa-solid fa-pen"></i> Edit
+                                    </a>
+                                    <button type="button" class="btn btn-sm btn-outline-danger" title="Delete"
+                                            data-action="delete"
+                                            data-display="{{ customer.code }}"
+                                            data-url="{% url 'customers:delete' customer.id %}">
+                                        <i class="fa-solid fa-trash"></i> Delete
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="7" class="text-center py-5 text-muted">
+                                <i class="fa-solid fa-users fa-2x mb-3 d-block text-secondary"></i>
+                                No customers found. Click <strong>+ New</strong> to create one.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
